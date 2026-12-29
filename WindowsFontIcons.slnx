@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="WindowsFontIcons.Demo/WindowsFontIcons.Demo.vbproj" />
+  <Project Path="WindowsFontIcons/WindowsFontIcons.vbproj" />
+</Solution>
