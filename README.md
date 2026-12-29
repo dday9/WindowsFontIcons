@@ -14,6 +14,8 @@ Because this is Windows specific, the supported frameworks are set to:
 <TargetFrameworks>net8.0-windows;net9.0-windows;net10.0-windows;net11.0-windows</TargetFrameworks>
 ```
 
+![Screenshot of demo](./demo.jpg)
+
 
 ## How It Works
 
