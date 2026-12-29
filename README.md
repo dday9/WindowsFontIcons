@@ -1,0 +1,210 @@
+# A Font Icon Library for Windows Forms
+
+I wanted a simple way to utilize the icon fonts included with Windows in my VB.NET Windows Forms applications without having to maintain a collection of image files or tie my applications to a specific Windows icon font.
+
+The result is WindowsFontIcons, a lightweight class library that generates bitmap images from the following Windows icon fonts:
+
+- Segoe UI Symbol (Windows 8/8.1)
+- Segoe MDL2 Assets (Windows 10)
+- Segoe Fluent Icons (Windows 11)
+
+Because this is Windows specific, the supported frameworks are set to:
+
+```
+<TargetFrameworks>net8.0-windows;net9.0-windows;net10.0-windows;net11.0-windows</TargetFrameworks>
+```
+
+
+## How It Works
+
+The library exposes a font-independent Glyph enumeration. Rather than having to remember Unicode code points or know which font contains a particular icon, you simply reference the glyph by name.
+
+By default, the library detects which supported fonts are installed and selects one in the following order of preference:
+
+1. Segoe Fluent Icons
+2. Segoe MDL2 Assets
+3. Segoe UI Symbol
+
+Each font has its own glyph provider that maps the Glyph enumeration to the appropriate Unicode code points for that font.
+
+The providers use indexed arrays for efficient code point retrieval rather than dictionaries or large Select Case statements.
+
+The actual image generation is handled separately using GDI+, producing a transparent bitmap that can be used with standard Windows Forms controls.
+
+Each glyph is scaled proportionally and centered within the requested image dimensions.
+
+## Basic Usage
+
+After adding a reference to the class library and importing the appropriate namespace, generating an icon is as simple as:
+
+
+```
+ButtonSave.Image = FontIcons.GetImage(Glyph.Save)
+```
+
+
+You can also specify the size, color, and additional horizontal spacing:
+
+
+```
+ButtonSave.Image = FontIcons.GetImage(
+    glyph:=Glyph.Save,
+    size:=24,
+    color:=Color.RoyalBlue,
+    spacing:=6
+)
+```
+
+
+The available parameters are:
+
+- **glyph** - The glyph to render.
+- **size** - The size of the glyph in pixels. Defaults to 16.
+- **color** - The color of the glyph. Defaults to SystemColors.ControlText.
+- **spacing** - Additional transparent spacing to the right of the glyph. Defaults to 0.
+
+### Specifying a Font Provider
+
+Although the library automatically selects a font by default, you can also explicitly specify which provider to use.
+
+
+```
+Dim provider As IGlyphProvider = New SegoeMDL2AssetsGlyphProvider()
+ButtonSave.Image = FontIcons.GetImage(provider, Glyph.Save)
+```
+
+
+This can be useful if you prefer the appearance of a particular font or want to maintain a consistent appearance across applications.
+
+***The requested font must be installed on the system when using a specific provider.***
+
+Please note that not every glyph is supported by every font. If a valid glyph is requested from a provider that does not support it, a NotSupportedException is thrown.
+
+Also, since GetImage returns a new Bitmap, the calling application is responsible for disposing of it when it is no longer needed.
+
+## Extensibility
+
+The library uses an IGlyphProvider interface, allowing additional icon fonts to be supported by implementing their own provider and supplying the appropriate code point mappings.
+
+The Glyph enumerations and font-specific mappings were mapped using a Powershell script targeting Microsoft's [Symbol Enum specification](https://github.com/microsoft/microsoft-ui-xaml/blob/main/docs/design-notes/symbol-enum-spec.md) as its source.
+
+I would highly recommend doing something similar when implementing a new icon font. My initial attempt at this had several copy/paste errors and using a code generator is much easier.
+
+## Building and Referencing the Library
+
+### Building for Release
+
+To build the class library for use in your own applications:
+
+1. Clone or download this repository.
+2. Open the solution in Visual Studio.
+3. Change the solution configuration from Debug to Release.
+4. Right-click the WindowsFontIcons class library project in the Solution Explorer and select Build.
+
+Alternatively, you can build the class library using the .NET CLI by navigating to the class library's project directory and running:
+
+```shell
+dotnet build --configuration Release
+```
+
+Once the build completes successfully, the compiled files can be found in the class library's output directory:
+
+```
+bin/Release/net8.0-windows/
+bin/Release/net9.0-windows/
+bin/Release/net10.0-windows/
+bin/Release/net11.0-windows/
+```
+
+The output should include the following files:
+
+| File | Description |
+| --- | --- |
+| WindowsFontIcons.dll | The compiled class library. |
+| WindowsFontIcons.pdb | Debugging symbols useful for diagnosing issues. |
+| WindowsFontIcons.xml | XML documentation used by Visual Studio for IntelliSense, if generated. |
+| WindowsFontIcons.deps.json | Dependency information generated by the .NET SDK, if generated. |
+
+The DLL is the primary file required to reference the library. The PDB and XML documentation files are optional but recommended. The class library's dependency manifest is generally not required when referencing the DLL directly from another project.
+
+### Organizing Dependencies
+
+When referencing an external class library directly rather than through a NuGet package, I recommend creating a Dependencies directory in the root directory of your project (alongside the project file).
+
+Within that directory, create a subdirectory for each external library. This keeps third-party libraries organized, separates them from your application's source code, and avoids references to files located outside of your project.
+
+For example, a Windows Forms application might have the following directory structure:
+
+```
+MyApplication/
+├── Dependencies/
+│   └── WindowsFontIcons/
+│       ├── WindowsFontIcons.dll
+│       ├── WindowsFontIcons.pdb
+│       └── WindowsFontIcons.xml
+├── FormMain.vb
+│   ├── FormMain.Designer.vb
+│   └── FormMain.resx
+└── MyApplication.vbproj
+```
+
+If your project uses source control, I recommend including the Dependencies directory and its contents in the repository; WindowsFontIcons uses ["The Unlicense" license](https://github.com/dday9/WindowsFontIcons/blob/master/LICENSE) allowing you do basically whatever you want. This allows other developers to clone your repository and build the application without having to manually locate or download this library.
+
+### Adding a Reference
+
+Once the compiled files have been copied into your project's Dependencies directory:
+
+1. Open your Windows Forms project in Visual Studio.
+2. Right-click Dependencies in the Solution Explorer.
+3. Select Add Project Reference.
+4. Select Browse in the Reference Manager.
+5. Navigate to the Dependencies/WindowsFontIcons directory within your project.
+6. Select WindowsFontIcons.dll.
+7. Click OK to add the reference.
+8. Select the newly added reference in the Solution Explorer.
+9. Change the Copy Local property to "Yes"
+
+This should produce a reference similar to the following in your project file:
+
+```xml
+<ItemGroup>
+    <Reference Include="WindowsFontIcons">
+        <HintPath>Dependencies\WindowsFontIcons\WindowsFontIcons.dll</HintPath>
+        <Private>true</Private>
+    </Reference>
+</ItemGroup>
+```
+
+### Framework Compatibility
+
+The class library currently targets .NET 8, 9, 10, and 11 for Windows. Applications referencing the compiled library must target a compatible Windows-specific version of .NET.
+
+The compiled library cannot be referenced directly by applications targeting the traditional .NET Framework or earlier versions of .NET.
+
+Although the library includes glyph providers for icon fonts introduced in earlier versions of Windows, the application's supported operating systems are still subject to the requirements of its target .NET runtime.
+
+#### Legacy Support
+
+I have made a conscious decision not to support earlier versions. As of writing this, anything in the .NET ecosystem prior to .NET 8 is considered out-of-date.
+
+You are more than welcome to target earlier versions and recompile the binary yourself. However, there are a few things to keep in mind if you wish to target an older version:
+
+1. This code uses `System.Drawing.Common` whereas you may need to use `System.Drawing`.
+2. This code uses `NameOf` whereas you may need to use a hardcoded String value.
+3. Newer argument exceptions such as `ArgumentNullException.ThrowIfNull`, `ArgumentOutOfRangeException.ThrowIfNegativeOrZero`, and `ArgumentOutOfRangeException.ThrowIfNegative` are used. These may need to be replaced with traditional `If...Then` and `Throw` statements.
+
+## Demo Application
+
+The attached solution includes a Windows Forms demo application that allows you to explore the available glyphs and experiment with the library.
+
+The demo provides:
+
+- Automatic and manual font provider selection.
+- Adjustable icon size.
+- Adjustable icon spacing.
+- Custom icon color selection.
+- A searchable gallery of glyphs.
+- Font-specific Unicode code point information.
+- An indication of whether each glyph is supported by the selected provider.
+
+The demo project references the class library directly, so you can also use it as an example of how to integrate the library into your own applications.
